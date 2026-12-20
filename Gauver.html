@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#10172a" />
+<title>Puzzle Pop – Number Path</title>
+<style>
+:root{--bg:#10172a;--panel:#19233b;--cell:#263451;--cell2:#202d47;--text:#f4f7ff;--muted:#a9b5cc;--accent:#72e2bd;--blue:#7aa7ff;--danger:#ff7185}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#26365a 0,#10172a 55%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;display:flex;justify-content:center;padding:18px 12px 28px;touch-action:pan-y}
+.app{width:min(100%,620px)}header{text-align:center;margin:4px 0 16px}h1{font-size:clamp(27px,7vw,40px);margin:0;font-weight:900;letter-spacing:-1.5px}h1 span{color:var(--accent)}.sub{color:var(--muted);margin:5px 0 0;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}.stat{background:rgba(25,35,59,.92);border:1px solid #344363;border-radius:14px;padding:10px;text-align:center}.stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.stat strong{display:block;font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}
+.progress-wrap{height:8px;background:#263451;border-radius:99px;overflow:hidden;margin:0 2px 14px}.progress{height:100%;width:10%;background:linear-gradient(90deg,var(--accent),var(--blue));border-radius:99px;transition:width .2s}
+.board-shell{background:rgba(25,35,59,.95);border:1px solid #344363;border-radius:19px;padding:10px;box-shadow:0 16px 40px #0004}.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{min-width:0;min-height:0;border:1px solid #344563;border-radius:7px;background:linear-gradient(145deg,var(--cell),var(--cell2));display:flex;align-items:center;justify-content:center;color:#eaf0ff;font-weight:800;font-size:clamp(10px,3.3vw,17px);position:relative;transition:background .12s,border-color .12s,transform .12s}
+.cell.number{background:linear-gradient(145deg,#40577d,#304568);border-color:#6d88b5;color:#fff}.cell.done{background:linear-gradient(145deg,#1d806d,#176452);border-color:#6de4c0;color:#fff}.cell.current{background:linear-gradient(145deg,#e4fff5,#a7f2d7);color:#12382e;border-color:#fff;transform:scale(.96)}.cell.path{background:#315d67;border-color:#5dd4bd}.cell.wrong{animation:shake .22s 2;border-color:var(--danger)}
+@keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.controls{display:flex;gap:9px;margin-top:13px}.btn{border:0;border-radius:12px;padding:13px 15px;font-weight:800;font-size:14px;cursor:pointer;flex:1;color:#102239;background:var(--accent)}.btn.secondary{background:#2a3a5a;color:var(--text);border:1px solid #435678}.btn:active{transform:scale(.98)}.message{min-height:42px;text-align:center;color:var(--muted);font-size:13px;padding:12px 5px 2px;line-height:1.45}.message strong{color:var(--accent)}
+.help{margin-top:14px;background:rgba(25,35,59,.72);border:1px solid #344363;border-radius:14px;padding:12px 14px;color:var(--muted);font-size:12px;line-height:1.6}.help b{color:var(--text)}.overlay{position:fixed;inset:0;background:#07101dcc;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}.overlay.show{display:flex}.modal{width:min(100%,360px);background:#1b2945;border:1px solid #557092;border-radius:20px;padding:25px;text-align:center;box-shadow:0 20px 60px #0008}.modal h2{font-size:29px;margin:0 0 8px}.modal p{color:var(--muted);line-height:1.5}.modal .btn{width:100%;margin-top:8px}
+@media(min-width:520px){.board-shell{padding:14px}.board{gap:5px}.cell{border-radius:9px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1>PUZZLE <span>POP</span></h1><p class="sub">NUMBER PATH · CONNECT 1 TO 10</p></header>
+<section class="stats" aria-label="Game statistics">
+ <div class="stat"><small>Time</small><strong id="time">00:00</strong></div>
+ <div class="stat"><small>Next number</small><strong id="next">1</strong></div>
+ <div class="stat"><small>Level</small><strong id="level">1</strong></div>
+</section>
+<div class="progress-wrap"><div class="progress" id="progress"></div></div>
+<section class="board-shell"><div class="board" id="board" aria-label="10 by 10 number puzzle board"></div></section>
+<div class="controls"><button class="btn" id="newGame">New puzzle</button><button class="btn secondary" id="resetPath">Reset path</button></div>
+<div class="message" id="message">Start at <strong>1</strong>, then drag through empty cells to reach <strong>2</strong>.</div>
+<section class="help"><b>How to play</b><br>1. Touch and hold <b>1</b>.<br>2. Drag through empty boxes, moving only up, down, left or right.<br>3. Reach each next number in order, up to <b>10</b>.<br>4. Do not revisit a box or touch a number out of order. Release before reaching 10 to retry.</section>
+</main>
+<div class="overlay" id="win"><div class="modal"><h2>Excellent! 🎉</h2><p id="winText">You connected all the numbers.</p><button class="btn" id="nextLevel">Play next level</button></div></div>
+<script>
+(()=>{
+ const SIZE=10, TOTAL=10;
+ const boardEl=document.getElementById('board'), timeEl=document.getElementById('time'), nextEl=document.getElementById('next'), levelEl=document.getElementById('level'), progressEl=document.getElementById('progress'), messageEl=document.getElementById('message');
+ const winEl=document.getElementById('win'), winText=document.getElementById('winText');
+ let cells=[], numberAt=new Map(), solution=[], path=[], nextNumber=1, level=1, startedAt=0, elapsed=0, timer=null, dragging=false, finished=false, pointerId=null;
+ const key=(r,c)=>r*SIZE+c;
+ const neighbors=(idx)=>{const r=Math.floor(idx/SIZE),c=idx%SIZE,out=[];if(r>0)out.push(idx-SIZE);if(r<SIZE-1)out.push(idx+SIZE);if(c>0)out.push(idx-1);if(c<SIZE-1)out.push(idx+1);return out;};
+ // Build a randomized self-avoiding route. Number tiles are placed along this route,
+ // with empty route cells between them, so every generated puzzle has a solution.
+ function makeRoute(targetLength){
+   for(let attempt=0;attempt<80;attempt++){
+     const start=Math.floor(Math.random()*100), route=[start], used=new Set(route);
+     function walk(){
+       if(route.length>=targetLength)return true;
+       let options=neighbors(route[route.length-1]).filter(n=>!used.has(n));
+       options.sort(()=>Math.random()-.5);
+       for(const n of options){
+         // Prefer moves that leave several onward choices, avoiding early dead ends.
+         const onward=neighbors(n).filter(x=>!used.has(x)).length;
+         if(onward===0 && route.length<targetLength-1)continue;
+         used.add(n);route.push(n);
+         if(walk())return true;
+         route.pop();used.delete(n);
+       }
+       return false;
+     }
+     if(walk())return route;
+   }
+   // Guaranteed fallback: a complete serpentine route through the grid.
+   const fallback=[];for(let r=0;r<SIZE;r++){const cols=[...Array(SIZE).keys()];if(r%2)cols.reverse();for(const c of cols)fallback.push(key(r,c));}
+   return fallback;
+ }
+ function createPuzzle(){
+   boardEl.innerHTML='';cells=[];numberAt.clear();path=[];nextNumber=1;finished=false;dragging=false;pointerId=null;winEl.classList.remove('show');
+   const route=makeRoute(Math.min(65,30+level*2));solution=route;
+   // Choose ten ordered anchor positions along the route, separated by empty cells.
+   const anchors=[0];let cursor=0;
+   for(let n=2;n<=TOTAL;n++){
+     const remaining=TOTAL-n;
+     const maxStep=Math.max(2,Math.min(7,route.length-cursor-remaining));
+     const step=2+Math.floor(Math.random()*Math.max(1,maxStep-1));
+     cursor=Math.min(route.length-1,cursor+step);anchors.push(cursor);
+   }
+   // If an unusual route is short, spread anchors safely over its first ten cells.
+   if(new Set(anchors).size<TOTAL){anchors.length=0;for(let i=0;i<TOTAL;i++)anchors.push(Math.floor(i*(route.length-1)/(TOTAL-1)));}
+   anchors.forEach((pos,i)=>numberAt.set(route[pos],i+1));
+   for(let i=0;i<100;i++){
+     const cell=document.createElement('div');cell.className='cell';cell.dataset.index=i;
+     const num=numberAt.get(i);if(num){cell.textContent=num;cell.classList.add('number');}
+     boardEl.appendChild(cell);cells.push(cell);
+   }
+   elapsed=0;startedAt=0;timeEl.textContent='00:00';updateStats();messageEl.innerHTML='Start at <strong>1</strong>, then drag through empty cells to reach <strong>2</strong>.';
+ }
+ function formatTime(seconds){const m=Math.floor(seconds/60),s=seconds%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+ function updateStats(){nextEl.textContent=finished?'✓':nextNumber;levelEl.textContent=level;progressEl.style.width=((nextNumber-1)/TOTAL*100)+'%';}
+ function startTimer(){if(!startedAt){startedAt=Date.now();timer=setInterval(()=>{if(!finished){elapsed=Math.floor((Date.now()-startedAt)/1000);timeEl.textContent=formatTime(elapsed);}},250);}}
+ function renderPath(){cells.forEach((cell,i)=>{cell.classList.toggle('path',path.includes(i)&&!numberAt.has(i));cell.classList.toggle('done',numberAt.has(i)&&numberAt.get(i)<nextNumber);cell.classList.toggle('current',path[path.length-1]===i);});}
+ function showWrong(index){const cell=cells[index];cell.classList.add('wrong');setTimeout(()=>cell.classList.remove('wrong'),450);}
+ function begin(index){if(finished||numberAt.get(index)!==1)return;startTimer();dragging=true;path=[index];nextNumber=2;updateStats();renderPath();messageEl.textContent='Now connect to 2. Keep dragging through adjacent empty boxes.';}
+ function moveTo(index){if(!dragging||finished)return;const last=path[path.length-1];if(index===last)return;if(path.includes(index))return;if(!neighbors(last).includes(index))return;
+   const num=numberAt.get(index);
+   if(num!==undefined&&num!==nextNumber){showWrong(index);return;}
+   path.push(index);
+   if(num===nextNumber){nextNumber++;updateStats();messageEl.innerHTML=nextNumber<=TOTAL?'Great! Now find <strong>'+nextNumber+'</strong>.':'All numbers connected!';}
+   renderPath();if(nextNumber>TOTAL)winGame();
+ }
+ function endDrag(){if(!dragging)return;dragging=false;if(!finished){path=[];nextNumber=1;renderPath();updateStats();messageEl.innerHTML='Path cleared. Start again at <strong>1</strong>.';}}
+ function winGame(){finished=true;dragging=false;elapsed=startedAt?Math.floor((Date.now()-startedAt)/1000):elapsed;timeEl.textContent=formatTime(elapsed);progressEl.style.width='100%';nextEl.textContent='✓';winText.textContent='Level '+level+' completed in '+formatTime(elapsed)+'.';winEl.classList.add('show');}
+ boardEl.addEventListener('pointerdown',e=>{const cell=e.target.closest('.cell');if(!cell)return;e.preventDefault();const idx=Number(cell.dataset.index);if(!dragging){begin(idx);pointerId=e.pointerId;try{boardEl.setPointerCapture(pointerId);}catch(_){}}else moveTo(idx);});
+ boardEl.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==pointerId)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY);const cell=el&&el.closest('.cell');if(cell&&boardEl.contains(cell))moveTo(Number(cell.dataset.index));});
+ boardEl.addEventListener('pointerup',e=>{if(e.pointerId===pointerId){endDrag();pointerId=null;}});
+ boardEl.addEventListener('pointercancel',()=>{endDrag();pointerId=null;});
+ document.getElementById('newGame').addEventListener('click',createPuzzle);
+ document.getElementById('resetPath').addEventListener('click',()=>{if(finished)return;dragging=false;path=[];nextNumber=1;renderPath();updateStats();messageEl.innerHTML='Path reset. Start again at <strong>1</strong>.';});
+ document.getElementById('nextLevel').addEventListener('click',()=>{level++;createPuzzle();});
+ createPuzzle();
+})();
+</script>
+</body>
+</html>
