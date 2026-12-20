@@ -1,0 +1,906 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#fff0f7">
+<title>Number Flow - Daily Challenge</title>
+
+<style>
+:root {
+  --pink: #ec4899;
+  --dark: #9d174d;
+  --light: #fff0f7;
+  --pale: #fce7f3;
+  --white: #ffffff;
+  --text: #831843;
+  --muted: #bd8ba5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(145deg,#fff7fb,#ffe4f0);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 18px 12px 30px;
+  touch-action: pan-y;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.logo {
+  font-size: 29px;
+  font-weight: 900;
+  color: var(--dark);
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.card {
+  background: white;
+  border: 1px solid #f6c4dc;
+  border-radius: 19px;
+  padding: 15px;
+  margin-bottom: 13px;
+  box-shadow: 0 7px 22px #be185d0d;
+}
+
+.daily {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.daily strong {
+  color: var(--dark);
+  font-size: 15px;
+}
+
+.small {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.guest {
+  background: var(--pale);
+  border-radius: 30px;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.stat {
+  background: white;
+  border: 1px solid #f6c4dc;
+  border-radius: 14px;
+  padding: 11px 5px;
+  text-align: center;
+}
+
+.stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.stat strong {
+  font-size: 19px;
+  color: var(--dark);
+}
+
+.progress-box {
+  margin-bottom: 14px;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.progress {
+  height: 8px;
+  background: #fce7f3;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,#f9a8d4,#db2777);
+  border-radius: 20px;
+  transition: width .2s;
+}
+
+.board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: white;
+  padding: 7px;
+  border-radius: 18px;
+  border: 2px solid #f3b5d2;
+  box-shadow: 0 12px 30px #be185d15;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7,1fr);
+  grid-template-rows: repeat(7,1fr);
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+
+.cell {
+  position: relative;
+  background: #fff2f8;
+  border: 1px solid #f8d6e7;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dark);
+  font-size: clamp(12px,4vw,19px);
+  font-weight: 800;
+  transition: background .12s;
+}
+
+.cell.number {
+  background: #fce7f3;
+  border: 2px solid #f9a8d4;
+}
+
+.cell.visited {
+  background: #f9a8d4;
+  border-color: #ec4899;
+}
+
+.cell.visited.number {
+  background: #ec4899;
+  color: white;
+  border-color: #be185d;
+}
+
+.cell.current {
+  background: #db2777;
+  color: white;
+  box-shadow: 0 0 14px #ec4899a0;
+  transform: scale(.95);
+}
+
+.cell.done {
+  background: #fbcfe8;
+}
+
+.cell span {
+  pointer-events: none;
+  z-index: 2;
+}
+
+#trace {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 3;
+}
+
+.trace-line {
+  fill: none;
+  stroke: #db2777;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px #f472b6);
+}
+
+.trace-glow {
+  fill: none;
+  stroke: #f9a8d4;
+  stroke-width: 15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .35;
+}
+
+.message {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 20px;
+  margin: 13px 0;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 10px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary {
+  background: linear-gradient(120deg,#f472b6,#db2777);
+  color: white;
+}
+
+.secondary {
+  background: #fce7f3;
+  color: var(--dark);
+}
+
+button:active { transform: scale(.97); }
+
+.info {
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+  margin-top: 13px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #83184370;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.overlay.show { display: flex; }
+
+.modal {
+  background: white;
+  border-radius: 24px;
+  padding: 27px 20px;
+  width: 100%;
+  max-width: 350px;
+  text-align: center;
+  box-shadow: 0 20px 70px #83184340;
+}
+
+.modal h2 {
+  color: var(--dark);
+  margin: 7px 0;
+}
+
+.modal p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.modal button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  background: #fff0f7f5;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 30;
+}
+
+.welcome.show { display: flex; }
+
+.welcome .modal {
+  border: 1px solid #f3b5d2;
+}
+
+@media(max-width:360px) {
+  .board-wrap { padding: 5px; }
+  .grid { gap: 3px; }
+  .cell { border-radius: 5px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">🌸 NUMBER FLOW</div>
+  <div class="subtitle">Connect the numbers. Complete the path.</div>
+</header>
+
+<section class="card daily">
+  <div>
+    <strong>🌸 DAILY CHALLENGE</strong>
+    <div class="small" id="dateText"></div>
+  </div>
+  <div class="guest" id="guestName">👤 Guest</div>
+</section>
+
+<section class="stats">
+  <div class="stat">
+    <span>TIME</span>
+    <strong id="timer">00:00</strong>
+  </div>
+  <div class="stat">
+    <span>CONNECTED</span>
+    <strong id="connected">0/10</strong>
+  </div>
+  <div class="stat">
+    <span>STREAK 🔥</span>
+    <strong id="streak">0</strong>
+  </div>
+</section>
+
+<section class="card">
+  <div class="progress-box">
+    <div class="progress-label">
+      <span>Grid coverage</span>
+      <span id="coverageText">0/49</span>
+    </div>
+    <div class="progress">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <div class="grid" id="grid"></div>
+    <svg id="trace" viewBox="0 0 700 700" preserveAspectRatio="none">
+      <polyline class="trace-glow" id="glowLine" points=""></polyline>
+      <polyline class="trace-line" id="mainLine" points=""></polyline>
+    </svg>
+  </div>
+
+  <div class="message" id="message">
+    Start at 1 and connect all numbers in order.
+  </div>
+
+  <div class="buttons">
+    <button class="secondary" id="restart">Restart today's puzzle</button>
+    <button class="primary" id="newDayInfo">Daily challenge</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="daily">
+    <div>
+      <strong>🏆 Your Record</strong>
+      <div class="small" id="record">No completed challenge yet</div>
+    </div>
+    <div style="text-align:right">
+      <strong id="bestTime">--:--</strong>
+      <div class="small">Best time</div>
+    </div>
+  </div>
+</section>
+
+<div class="info">
+  Drag continuously through adjacent cells.<br>
+  Connect 1 → 2 → 3 → ... → 10.<br>
+  Cover all 49 cells to complete the challenge.
+</div>
+
+</div>
+
+<div class="welcome show" id="welcome">
+  <div class="modal">
+    <div style="font-size:45px">🌸</div>
+    <h2>NUMBER FLOW</h2>
+    <p>Welcome to your daily puzzle challenge!<br>
+    Play every day and build your winning streak.</p>
+    <button class="primary" id="guestLogin">Continue as Guest</button>
+    <p style="font-size:10px">Your progress is stored on this device.</p>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="modal">
+    <div style="font-size:45px">🏆</div>
+    <h2>Daily Challenge Complete!</h2>
+    <p id="winDetails"></p>
+    <button class="primary" id="closeWin">Continue</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const SIZE = 7;
+const TOTAL = 49;
+const TARGETS = 10;
+
+const grid = document.getElementById("grid");
+const board = document.getElementById("boardWrap");
+const timerEl = document.getElementById("timer");
+const connectedEl = document.getElementById("connected");
+const coverageEl = document.getElementById("coverageText");
+const progressEl = document.getElementById("progressFill");
+const messageEl = document.getElementById("message");
+const streakEl = document.getElementById("streak");
+const overlay = document.getElementById("winOverlay");
+
+const GUEST_KEY = "numberFlowGuest_v1";
+const SAVE_KEY = "numberFlowDaily_v2";
+
+let cells = [];
+let path = [];
+let numberPositions = [];
+let pointerDown = false;
+let started = false;
+let finished = false;
+let startTime = 0;
+let elapsed = 0;
+let timerInterval = null;
+let currentDate = getDateKey();
+
+function getDateKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth()+1).padStart(2,"0") + "-" +
+    String(d.getDate()).padStart(2,"0");
+}
+
+function hash(str) {
+  let h = 2166136261;
+  for (let i=0; i<str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h,16777619);
+  }
+  return h >>> 0;
+}
+
+function randomGenerator(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(array, rand) {
+  for(let i=array.length-1;i>0;i--) {
+    const j=Math.floor(rand()*(i+1));
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+  return array;
+}
+
+function loadSave() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVE_KEY)) || {
+      lastDate:null,
+      streak:0,
+      completed:{},
+      best:null
+    };
+  } catch(e) {
+    return {lastDate:null,streak:0,completed:{},best:null};
+  }
+}
+
+function saveData(data) {
+  try {
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  } catch(e) {
+    messageEl.textContent = "Storage unavailable. Progress may not persist.";
+  }
+}
+
+function formatTime(seconds) {
+  const m=Math.floor(seconds/60);
+  const s=seconds%60;
+  return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function updateTimer() {
+  if(!started || finished) return;
+  const seconds=elapsed+Math.floor((Date.now()-startTime)/1000);
+  timerEl.textContent=formatTime(seconds);
+}
+
+function stopTimer() {
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval=null;
+}
+
+function startTimer() {
+  if(started) return;
+  started=true;
+  startTime=Date.now();
+  timerInterval=setInterval(updateTimer,250);
+}
+
+function todaySeed() {
+  return hash("number-flow-daily-"+currentDate);
+}
+
+/*
+  Generate a complete 49-cell Hamiltonian path.
+  Every cell is visited exactly once.
+  The ten numbers are placed at intervals along this path.
+*/
+function makeSolution(rand) {
+  let route=[];
+
+  // Serpentine path through the 7x7 board.
+  for(let r=0;r<SIZE;r++) {
+    if(r%2===0) {
+      for(let c=0;c<SIZE;c++) route.push(r*SIZE+c);
+    } else {
+      for(let c=SIZE-1;c>=0;c--) route.push(r*SIZE+c);
+    }
+  }
+
+  // Randomly transform the board.
+  const turns=Math.floor(rand()*4);
+  const flipX=rand()<0.5;
+  const flipY=rand()<0.5;
+
+  function transform(index) {
+    let r=Math.floor(index/SIZE);
+    let c=index%SIZE;
+
+    if(flipX) c=SIZE-1-c;
+    if(flipY) r=SIZE-1-r;
+
+    for(let i=0;i<turns;i++) {
+      [r,c]=[c,SIZE-1-r];
+    }
+    return r*SIZE+c;
+  }
+
+  return route.map(transform);
+}
+
+function makeBoard() {
+  stopTimer();
+  currentDate=getDateKey();
+
+  const rand=randomGenerator(todaySeed());
+  const solution=makeSolution(rand);
+
+  numberPositions=[];
+  for(let n=1;n<=TARGETS;n++) {
+    const position=solution[Math.round((n-1)*(TOTAL-1)/(TARGETS-1))];
+    numberPositions[position]=n;
+  }
+
+  path=[];
+  cells=[];
+  pointerDown=false;
+  started=false;
+  finished=false;
+  elapsed=0;
+  timerEl.textContent="00:00";
+
+  grid.innerHTML="";
+
+  for(let i=0;i<TOTAL;i++) {
+    const cell=document.createElement("div");
+    cell.className="cell";
+    cell.dataset.index=i;
+
+    const number=numberPositions[i];
+    if(number) {
+      cell.classList.add("number");
+      cell.innerHTML="<span>"+number+"</span>";
+    } else {
+      cell.innerHTML="<span></span>";
+    }
+
+    grid.appendChild(cell);
+    cells.push(cell);
+  }
+
+  document.getElementById("dateText").textContent =
+    new Date().toLocaleDateString(undefined,{
+      weekday:"long",month:"long",day:"numeric",year:"numeric"
+    });
+
+  updateStats();
+  drawLine();
+  messageEl.textContent="Start at 1. Drag through every cell and connect numbers in order.";
+
+  const save=loadSave();
+  if(save.completed && save.completed[currentDate]) {
+    messageEl.textContent="You have completed today's challenge. Replay to improve your time!";
+  }
+
+  updateRecord();
+}
+
+function updateStats() {
+  const connected=Math.max(0,...path.map(i=>numberPositions[i]||0));
+  connectedEl.textContent=connected+"/10";
+  coverageEl.textContent=path.length+"/49";
+  progressEl.style.width=(path.length/TOTAL*100)+"%";
+
+  cells.forEach((cell,i)=>{
+    cell.classList.toggle("visited",path.includes(i));
+    cell.classList.toggle("current",path.length>0 && path[path.length-1]===i);
+  });
+}
+
+function drawLine() {
+  const points=path.map(index=>{
+    const r=Math.floor(index/SIZE);
+    const c=index%SIZE;
+    return ((c+0.5)*100)+" "+((r+0.5)*100);
+  }).join(",");
+
+  document.getElementById("mainLine").setAttribute("points",points);
+  document.getElementById("glowLine").setAttribute("points",points);
+}
+
+function adjacent(a,b) {
+  const ar=Math.floor(a/SIZE), ac=a%SIZE;
+  const br=Math.floor(b/SIZE), bc=b%SIZE;
+  return Math.abs(ar-br)+Math.abs(ac-bc)===1;
+}
+
+function expectedNumber() {
+  let max=0;
+  for(const i of path) {
+    if(numberPositions[i]) max=Math.max(max,numberPositions[i]);
+  }
+  return max+1;
+}
+
+function addCell(index) {
+  if(finished || index<0 || index>=TOTAL) return;
+
+  if(path.length===0) {
+    if(numberPositions[index]!==1) {
+      messageEl.textContent="Start by touching number 1.";
+      return;
+    }
+    startTimer();
+    path.push(index);
+    updateAfterMove();
+    return;
+  }
+
+  const last=path[path.length-1];
+
+  // Retrace by moving one cell backwards.
+  if(path.length>=2 && index===path[path.length-2]) {
+    path.pop();
+    updateAfterMove();
+    return;
+  }
+
+  // Ignore already visited cells except immediate previous cell.
+  if(path.includes(index)) return;
+
+  if(!adjacent(last,index)) return;
+
+  const number=numberPositions[index];
+
+  if(number) {
+    const expected=expectedNumber();
+
+    if(number!==expected) {
+      messageEl.textContent="Connect number "+expected+" next.";
+      return;
+    }
+  }
+
+  path.push(index);
+  updateAfterMove();
+}
+
+function updateAfterMove() {
+  updateStats();
+  drawLine();
+
+  const connected=Math.max(0,...path.map(i=>numberPositions[i]||0));
+
+  if(path.length===TOTAL && connected===TARGETS) {
+    win();
+    return;
+  }
+
+  if(path.length===TOTAL) {
+    messageEl.textContent="All cells covered. Continue connecting the remaining numbers.";
+  } else {
+    messageEl.textContent="Next: "+(connected+1)+" · "+path.length+" of 49 cells covered";
+  }
+}
+
+function cellFromPoint(x,y) {
+  const element=document.elementFromPoint(x,y);
+  if(!element) return null;
+
+  const cell=element.closest(".cell");
+  if(!cell || !board.contains(cell)) return null;
+
+  return Number(cell.dataset.index);
+}
+
+function pointerStart(e) {
+  if(finished) return;
+  e.preventDefault();
+  pointerDown=true;
+
+  try { board.setPointerCapture(e.pointerId); } catch(err) {}
+
+  const index=cellFromPoint(e.clientX,e.clientY);
+  if(index!==null) addCell(index);
+}
+
+function pointerMove(e) {
+  if(!pointerDown || finished) return;
+  e.preventDefault();
+
+  const index=cellFromPoint(e.clientX,e.clientY);
+  if(index!==null) addCell(index);
+}
+
+function pointerEnd(e) {
+  pointerDown=false;
+}
+
+board.addEventListener("pointerdown",pointerStart);
+board.addEventListener("pointermove",pointerMove);
+board.addEventListener("pointerup",pointerEnd);
+board.addEventListener("pointercancel",pointerEnd);
+board.addEventListener("lostpointercapture",pointerEnd);
+
+function win() {
+  finished=true;
+  stopTimer();
+
+  elapsed+=Math.floor((Date.now()-startTime)/1000);
+  timerEl.textContent=formatTime(elapsed);
+
+  const save=loadSave();
+  const previous=save.completed[currentDate];
+
+  if(!previous || elapsed<previous.time) {
+    save.completed[currentDate]={time:elapsed};
+  }
+
+  if(save.lastDate!==currentDate) {
+    const yesterday=new Date();
+    yesterday.setDate(yesterday.getDate()-1);
+    const y=yesterday.getFullYear()+"-"+
+      String(yesterday.getMonth()+1).padStart(2,"0")+"-"+
+      String(yesterday.getDate()).padStart(2,"0");
+
+    save.streak=save.lastDate===y ? (save.streak||0)+1 : 1;
+    save.lastDate=currentDate;
+  }
+
+  if(save.best===null || elapsed<save.best) {
+    save.best=elapsed;
+  }
+
+  saveData(save);
+  updateRecord();
+
+  document.getElementById("winDetails").textContent=
+    "You connected all numbers and covered all 49 cells in "+
+    formatTime(elapsed)+". Your daily streak is "+save.streak+" day(s)!";
+
+  overlay.classList.add("show");
+  messageEl.textContent="Perfect! Daily challenge completed!";
+}
+
+function updateRecord() {
+  const save=loadSave();
+
+  streakEl.textContent=save.streak||0;
+
+  if(save.best!==null && save.best!==undefined) {
+    document.getElementById("bestTime").textContent=formatTime(save.best);
+    document.getElementById("record").textContent="Personal best";
+  } else {
+    document.getElementById("bestTime").textContent="--:--";
+    document.getElementById("record").textContent="No completed challenge yet";
+  }
+}
+
+function guestLogin() {
+  const guest={
+    name:"Guest Player",
+    createdAt:Date.now()
+  };
+
+  try {
+    localStorage.setItem(GUEST_KEY,JSON.stringify(guest));
+  } catch(e) {}
+
+  document.getElementById("guestName").textContent="👤 Guest";
+  document.getElementById("welcome").classList.remove("show");
+}
+
+document.getElementById("guestLogin").addEventListener("click",guestLogin);
+
+document.getElementById("restart").addEventListener("click",()=>{
+  if(confirm("Restart today's puzzle? Your completed record will remain saved.")) {
+    makeBoard();
+  }
+});
+
+document.getElementById("newDayInfo").addEventListener("click",()=>{
+  messageEl.textContent="Today's puzzle is shared by all players. Come back tomorrow for a new challenge!";
+});
+
+document.getElementById("closeWin").addEventListener("click",()=>{
+  overlay.classList.remove("show");
+});
+
+function checkNewDay() {
+  if(getDateKey()!==currentDate) {
+    makeBoard();
+    messageEl.textContent="A new daily challenge is ready!";
+  }
+}
+
+setInterval(checkNewDay,30000);
+
+try {
+  if(localStorage.getItem(GUEST_KEY)) {
+    document.getElementById("welcome").classList.remove("show");
+  }
+} catch(e) {}
+
+makeBoard();
+updateRecord();
+
+})();
+</script>
+</body>
+</html>
